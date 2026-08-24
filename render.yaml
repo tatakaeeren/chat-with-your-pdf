@@ -1,0 +1,51 @@
+services:
+  # Backend API Service (FastAPI)
+  - type: web
+    name: rag-chat-backend
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.8
+      - key: LLM_PROVIDER
+        value: groq
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: UPLOAD_SECRET
+        generateValue: true
+      - key: CHUNK_SIZE
+        value: "500"
+      - key: CHUNK_OVERLAP
+        value: "50"
+      - key: SIMILARITY_THRESHOLD
+        value: "0.35"
+      - key: MAX_FILE_SIZE_MB
+        value: "20"
+      - key: RATE_LIMIT_PER_HOUR
+        value: "20"
+      - key: ALLOWED_ORIGINS
+        value: "*"
+    disk:
+      name: chroma-data
+      mountPath: /app/data
+      sizeGB: 1
+
+  # Frontend Web Service (Streamlit)
+  - type: web
+    name: rag-chat-frontend
+    env: python
+    buildCommand: pip install streamlit requests python-dotenv
+    startCommand: streamlit run frontend/app.py --server.port $PORT --server.address 0.0.0.0
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.8
+      - key: BACKEND_URL
+        fromService:
+          type: web
+          name: rag-chat-backend
+          property: host
